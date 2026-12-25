@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petualangan Ekosistem - Game Edukasi Interaktif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f0fdf4;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --border-color: #bbf7d0;
+    }
+    body.theme-soft {
+      --bg-page: #fefce8;
+      --bg-card: #fffbeb;
+      --text-main: #3f3f46;
+      --text-muted: #52525b;
+      --accent: #65a30d;
+      --accent-hover: #4d7c0f;
+      --border-color: #d9f99d;
+    }
+    body.theme-dim {
+      --bg-page: #1e293b;
+      --bg-card: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --border-color: #475569;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+    .draggable-item {
+      cursor: grab;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .draggable-item:active {
+      cursor: grabbing;
+    }
+    .selected-item {
+      outline: 4px solid #f59e0b;
+      transform: scale(1.04);
+    }
+    .drop-zone-active {
+      border-color: #16a34a !important;
+      background-color: rgba(34, 197, 94, 0.12) !important;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP BAR -->
+  <header class="card border-x-0 border-t-0 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="showView('home')">
+        <span class="text-3xl">🌿</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black leading-tight text-green-600">Petualangan Ekosistem</h1>
+          <p class="text-xs opacity-75 font-semibold">Game Edukasi Interaktif SD</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2">
+        <button onclick="showView('home')" class="px-3 py-1.5 rounded-xl font-bold text-sm hover:bg-green-100 hover:text-green-800 transition">🏠 Beranda</button>
+        <button onclick="showView('guide')" class="px-3 py-1.5 rounded-xl font-bold text-sm hover:bg-green-100 hover:text-green-800 transition">📖 Petunjuk</button>
+        <button onclick="showView('leaderboard')" class="px-3 py-1.5 rounded-xl font-bold text-sm hover:bg-green-100 hover:text-green-800 transition">🏆 Peringkat</button>
+        <button onclick="showView('settings')" class="px-3 py-1.5 rounded-xl font-bold text-sm bg-amber-100 text-amber-900 hover:bg-amber-200 transition">♿ Pengaturan ABK</button>
+        <button id="btnUserBadge" onclick="handleUserBadgeClick()" class="px-3 py-1.5 rounded-xl font-bold text-sm bg-blue-600 text-white hover:bg-blue-700 transition hidden"></button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+    <!-- 1. BERANDA -->
+    <section id="view-home" class="animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-10 shadow-lg text-center">
+        <div class="text-6xl mb-3">🌍🌳🦋🐟</div>
+        <h2 class="text-3xl sm:text-4xl font-black text-green-600 mb-3">Selamat Datang di Petualangan Ekosistem!</h2>
+        <p class="text-base sm:text-lg opacity-85 max-w-2xl mx-auto mb-8">
+          Ayo belajar mengenal ekosistem, interaksi biotik &amp; abiotik, serta peran manusia dalam menjaga alam lewat 3 tantangan seru dengan umpan balik suara dan cahaya yang ramah untuk semua siswa!
+        </p>
+
+        <div class="grid sm:grid-cols-2 gap-4 max-w-2xl mx-auto mb-8">
+          <button onclick="showView('student-login')" class="p-6 rounded-2xl border-2 border-green-400 bg-green-50 text-green-900 hover:bg-green-100 transition shadow-sm text-left flex items-center gap-4">
+            <span class="text-5xl">🎒</span>
+            <div>
+              <div class="text-xl font-black">Masuk Siswa</div>
+              <div class="text-sm opacity-80">Isi identitas &amp; mainkan 3 level tantangan</div>
+            </div>
+          </button>
+
+          <button onclick="showView('teacher-login')" class="p-6 rounded-2xl border-2 border-indigo-400 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 transition shadow-sm text-left flex items-center gap-4">
+            <span class="text-5xl">👩‍🏫</span>
+            <div>
+              <div class="text-xl font-black">Login Guru</div>
+              <div class="text-sm opacity-80">Rekap nilai siswa &amp; ekspor ke Excel</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-4 text-left">
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+            <div class="font-black text-emerald-700 mb-1">Level 1 • Drag &amp; Drop</div>
+            <p class="text-sm opacity-80">Pengenalan komponen penyusun ekosistem (Biotik &amp; Abiotik).</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/20">
+            <div class="font-black text-sky-700 mb-1">Level 2 • Mengurutkan</div>
+            <p class="text-sm opacity-80">Menyusun urutan interaksi antarkomponen &amp; rantai makanan.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+            <div class="font-black text-amber-700 mb-1">Level 3 • Mengelompokkan</div>
+            <p class="text-sm opacity-80">Membedakan peran manusia yang positif dan negatif bagi ekosistem.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PETUNJUK PENGGUNAAN -->
+    <section id="view-guide" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-black text-green-600">📖 Petunjuk Penggunaan</h2>
+          <button onclick="showView('home')" class="px-4 py-2 rounded-xl font-bold bg-gray-200 text-gray-800 hover:bg-gray-300 text-sm">Kembali</button>
+        </div>
+        <div class="space-y-4 text-sm sm:text-base leading-relaxed">
+          <div class="p-4 rounded-2xl bg-green-500/10">
+            <h3 class="font-black text-lg mb-1">1. Untuk Siswa</h3>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Klik <b>Masuk Siswa</b> lalu isi <b>Nama Lengkap</b>, <b>Kelas</b>, dan <b>Nomor Absen</b>.</li>
+              <li>Selesaikan 3 level tantangan secara berurutan atau bebas pilih:
+                <ul class="list-circle pl-5 mt-1">
+                  <li><b>Level 1 (Drag &amp; Drop):</b> Tarik kartu (atau <i>klik kartu lalu klik kotak tujuan</i>) ke kelompok <b>Biotik</b> atau <b>Abiotik</b>.</li>
+                  <li><b>Level 2 (Mengurutkan):</b> Gunakan tombol <b>⬆️ / ⬇️</b> untuk menyusun urutan rantai makanan dari produsen hingga pengurai.</li>
+                  <li><b>Level 3 (Mengelompokkan):</b> Klik atau tarik aktivitas manusia ke kotak <b>Menjaga Ekosistem</b> atau <b>Merusak Ekosistem</b>.</li>
+                </ul>
+              </li>
+              <li>Setiap jawaban akan mendapat <b>umpan balik visual &amp; suara</b> serta <b>pembahasan materi</b> di akhir permainan.</li>
+              <li>Skor maksimal adalah <b>100 poin</b> (Level 1: 40 poin, Level 2: 30 poin, Level 3: 30 poin). Nilai akan otomatis masuk ke <b>Papan Peringkat</b> dan <b>Rekap Guru</b>.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-500/10">
+            <h3 class="font-black text-lg mb-1">2. Pengaturan Aksesibilitas (Anak Berkebutuhan Khusus)</h3>
+            <p>Buka menu <b>♿ Pengaturan ABK</b> untuk mengatur kenyamanan mata (<b>Mode Terang, Mode Lembut/Hangat, Mode Redup/Gelap</b>), kecerahan layar, ukuran teks, dan mengaktifkan/mematikan atau mengatur <b>volume suara</b>.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-indigo-500/10">
+            <h3 class="font-black text-lg mb-1">3. Untuk Guru</h3>
+            <p>Klik <b>Login Guru</b> dan masukkan PIN default: <code class="bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded font-bold">guru123</code>. Di dalam dashboard, guru dapat mencari nama siswa, menghapus data, dan mengunduh rekap nilai dalam format <b>Excel (.xlsx)</b> maupun <b>CSV</b>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PENGATURAN ABK (CAHAYA & BUNYI) -->
+    <section id="view-settings" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-black text-amber-600">♿ Pengaturan Cahaya &amp; Bunyi (ABK)</h2>
+          <button onclick="goBack()" class="px-4 py-2 rounded-xl font-bold bg-gray-200 text-gray-800 hover:bg-gray-300 text-sm">Tutup</button>
+        </div>
+
+        <div class="space-y-6">
+          <div>
+            <label class="block font-black mb-2">🌗 Mode Cahaya / Warna Layar</label>
+            <div class="grid grid-cols-3 gap-3">
+              <button onclick="setTheme('bright')" id="theme-btn-bright" class="p-3 rounded-xl border-2 font-bold text-sm bg-green-50 text-green-900 border-green-500">☀️ Cerah</button>
+              <button onclick="setTheme('soft')" id="theme-btn-soft" class="p-3 rounded-xl border-2 font-bold text-sm bg-amber-50 text-amber-900 border-gray-300">🌤️ Lembut</button>
+              <button onclick="setTheme('dim')" id="theme-btn-dim" class="p-3 rounded-xl border-2 font-bold text-sm bg-slate-800 text-white border-gray-300">🌙 Redup</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-black mb-2">💡 Kecerahan Layar: <span id="brightnessValue">100%</span></label>
+            <input type="range" id="brightnessSlider" min="60" max="115" value="100" oninput="setBrightness(this.value)" class="w-full accent-green-600 h-3 rounded-lg cursor-pointer" />
+            <p class="text-xs opacity-75 mt-1">Turunkan kecerahan jika mata siswa sensitif terhadap cahaya terang.</p>
+          </div>
+
+          <div class="pt-2 border-t border-gray-300/40">
+            <div class="flex items-center justify-between mb-3">
+              <label class="font-black">🔊 Efek Suara (Audio Feedback)</label>
+              <button id="toggleSoundBtn" onclick="toggleSound()" class="px-4 py-1.5 rounded-xl font-bold text-sm bg-green-600 text-white">Aktif</button>
+            </div>
+            <label class="block font-bold text-sm mb-1">Volume Suara: <span id="volumeValue">70%</span></label>
+            <input type="range" id="volumeSlider" min="0" max="100" value="70" oninput="setVolume(this.value)" class="w-full accent-amber-500 h-3 rounded-lg cursor-pointer" />
+            <button onclick="playSound('correct')" class="mt-3 px-4 py-2 rounded-xl font-bold text-sm bg-amber-100 text-amber-900 hover:bg-amber-200">🎵 Tes Bunyi Benar</button>
+            <button onclick="playSound('wrong')" class="mt-3 ml-2 px-4 py-2 rounded-xl font-bold text-sm bg-rose-100 text-rose-900 hover:bg-rose-200">🔔 Tes Bunyi Salah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LOGIN SISWA -->
+    <section id="view-student-login" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg max-w-md mx-auto">
+        <div class="text-center mb-6">
+          <div class="text-5xl mb-2">🎒</div>
+          <h2 class="text-2xl font-black text-green-600">Identitas Siswa</h2>
+          <p class="text-sm opacity-75">Isi datamu sebelum memulai petualangan!</p>
+        </div>
+        <form onsubmit="loginStudent(event)" class="space-y-4">
+          <div>
+            <label class="block font-bold text-sm mb-1">Nama Lengkap</label>
+            <input type="text" id="studentName" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 text-slate-900 focus:border-green-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-sm mb-1">Kelas</label>
+            <input type="text" id="studentClass" required placeholder="Contoh: 5A" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 text-slate-900 focus:border-green-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-sm mb-1">Nomor Absen</label>
+            <input type="number" id="studentAbsent" required min="1" placeholder="Contoh: 12" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 text-slate-900 focus:border-green-500 focus:outline-none" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="showView('home')" class="w-1/3 py-3 rounded-xl font-bold bg-gray-200 text-gray-800 hover:bg-gray-300">Kembali</button>
+            <button type="submit" class="w-2/3 py-3 rounded-xl font-black btn-primary shadow">Mulai Bermain 🚀</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5. LOGIN GURU -->
+    <section id="view-teacher-login" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg max-w-md mx-auto">
+        <div class="text-center mb-6">
+          <div class="text-5xl mb-2">👩‍🏫</div>
+          <h2 class="text-2xl font-black text-indigo-600">Login Khusus Guru</h2>
+          <p class="text-sm opacity-75">Masukkan PIN guru untuk melihat rekap nilai &amp; ekspor Excel.</p>
+        </div>
+        <form onsubmit="loginTeacher(event)" class="space-y-4">
+          <div>
+            <label class="block font-bold text-sm mb-1">PIN / Kata Sandi Guru</label>
+            <input type="password" id="teacherPin" required placeholder="Masukkan PIN (default: guru123)" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 text-slate-900 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <p id="teacherLoginError" class="text-sm text-rose-600 font-bold hidden">PIN salah! Gunakan PIN: guru123</p>
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="showView('home')" class="w-1/3 py-3 rounded-xl font-bold bg-gray-200 text-gray-800 hover:bg-gray-300">Kembali</button>
+            <button type="submit" class="w-2/3 py-3 rounded-xl font-black bg-indigo-600 text-white hover:bg-indigo-700 shadow">Masuk Dashboard</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 6. MENU LEVEL SISWA -->
+    <section id="view-student-hub" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-300/40">
+          <div>
+            <h2 class="text-2xl font-black text-green-600">Halo, <span id="hubStudentName">Siswa</span>! 👋</h2>
+            <p class="text-sm opacity-80">Kelas: <b id="hubStudentClass">-</b> • No. Absen: <b id="hubStudentAbsent">-</b></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="px-4 py-2 rounded-2xl bg-amber-100 text-amber-900 font-black">
+              Total Skor: <span id="hubTotalScore">0</span> / 100
+            </div>
+            <button onclick="logout()" class="px-4 py-2 rounded-xl font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 text-sm">Keluar</button>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5 mb-6">
+          <div class="p-5 rounded-2xl border-2 border-emerald-400 bg-emerald-50/60 text-slate-900 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-200 text-emerald-900">LEVEL 1</span>
+                <span id="badge-l1" class="text-xs font-bold text-slate-600">Belum selesai</span>
+              </div>
+              <h3 class="text-lg font-black mb-1">Pengenalan Ekosistem</h3>
+              <p class="text-sm opacity-80 mb-4">Format <b>Drag &amp; Drop</b> komponen Biotik &amp; Abiotik (Maks. 40 poin).</p>
+            </div>
+            <button onclick="startLevel1()" class="w-full py-2.5 rounded-xl font-black bg-emerald-600 text-white hover:bg-emerald-700">Mainkan Level 1</button>
+          </div>
+
+          <div class="p-5 rounded-2xl border-2 border-sky-400 bg-sky-50/60 text-slate-900 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-200 text-sky-900">LEVEL 2</span>
+                <span id="badge-l2" class="text-xs font-bold text-slate-600">Belum selesai</span>
+              </div>
+              <h3 class="text-lg font-black mb-1">Interaksi Antarkomponen</h3>
+              <p class="text-sm opacity-80 mb-4">Format <b>Mengurutkan</b> rantai makanan dari produsen ke pengurai (Maks. 30 poin).</p>
+            </div>
+            <button onclick="startLevel2()" class="w-full py-2.5 rounded-xl font-black bg-sky-600 text-white hover:bg-sky-700">Mainkan Level 2</button>
+          </div>
+
+          <div class="p-5 rounded-2xl border-2 border-amber-400 bg-amber-50/60 text-slate-900 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">LEVEL 3</span>
+                <span id="badge-l3" class="text-xs font-bold text-slate-600">Belum selesai</span>
+              </div>
+              <h3 class="text-lg font-black mb-1">Peran Manusia</h3>
+              <p class="text-sm opacity-80 mb-4">Format <b>Mengelompokkan</b> kegiatan positif &amp; negatif manusia (Maks. 30 poin).</p>
+            </div>
+            <button onclick="startLevel3()" class="w-full py-2.5 rounded-xl font-black bg-amber-600 text-white hover:bg-amber-700">Mainkan Level 3</button>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button id="btnFinishAll" onclick="finishAndSaveResult()" class="px-8 py-3 rounded-2xl font-black text-lg btn-primary shadow-md hover:scale-105 transition">
+            ✅ Simpan Nilai &amp; Lihat Pembahasan
+          </button>
+          <p class="text-xs opacity-75 mt-2">Pastikan kamu sudah mengerjakan ketiga level sebelum menyimpan nilai akhir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. LEVEL 1: DRAG & DROP -->
+    <section id="view-level1" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-black uppercase px-2 py-1 rounded bg-emerald-100 text-emerald-800">Level 1 • Drag &amp; Drop / Klik</span>
+            <h2 class="text-2xl font-black mt-1">Pengenalan Komponen Ekosistem</h2>
+          </div>
+          <button onclick="showView('student-hub')" class="px-4 py-2 rounded-xl font-bold bg-gray-200 text-gray-800 text-sm">Kembali ke Menu</button>
+        </div>
+        <p class="text-sm opacity-85 mb-4">Tarik setiap kartu (atau <b>klik kartu lalu klik kotak tujuan</b>) ke kelompok <b>Biotik (Makhluk Hidup)</b> atau <b>Abiotik (Benda Tak Hidup)</b>!</p>
+
+        <div id="l1-pool" class="min-h-[84px] p-3 rounded-2xl border-2 border-dashed border-gray-400 mb-5 flex flex-wrap gap-2 justify-center bg-gray-500/5"></div>
+
+        <div class="grid sm:grid-cols-2 gap-4 mb-5">
+          <div id="zone-biotik" onclick="dropToZone('l1', 'biotik')" ondragover="allowDrop(event, this)" ondragleave="leaveDrop(this)" ondrop="handleDrop(event, 'l1', 'biotik')" class="min-h-[160px] p-4 rounded-2xl border-2 border-dashed border-emerald-500 bg-emerald-500/10 transition">
+            <h3 class="font-black text-center text-emerald-700 mb-3">🌱 BIOTIK (Makhluk Hidup)</h3>
+            <div id="l1-biotik" class="flex flex-wrap gap-2 justify-center"></div>
+          </div>
+          <div id="zone-abiotik" onclick="dropToZone('l1', 'abiotik')" ondragover="allowDrop(event, this)" ondragleave="leaveDrop(this)" ondrop="handleDrop(event, 'l1', 'abiotik')" class="min-h-[160px] p-4 rounded-2xl border-2 border-dashed border-sky-500 bg-sky-500/10 transition">
+            <h3 class="font-black text-center text-sky-700 mb-3">🪨 ABIOTIK (Benda Tak Hidup)</h3>
+            <div id="l1-abiotik" class="flex flex-wrap gap-2 justify-center"></div>
+          </div>
+        </div>
+
+        <div id="l1-feedback" class="hidden p-3 rounded-xl font-bold text-center mb-4"></div>
+
+        <div class="flex flex-wrap justify-between gap-2">
+          <button onclick="startLevel1()" class="px-4 py-2.5 rounded-xl font-bold bg-gray-200 text-gray-800">🔄 Ulangi Level 1</button>
+          <button onclick="checkLevel1()" class="px-6 py-2.5 rounded-xl font-black btn-primary shadow">Periksa Jawaban Level 1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. LEVEL 2: MENGURUTKAN -->
+    <section id="view-level2" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-black uppercase px-2 py-1 rounded bg-sky-100 text-sky-800">Level 2 • Mengurutkan</span>
+            <h2 class="text-2xl font-black mt-1">Interaksi Antarkomponen (Rantai Makanan)</h2>
+          </div>
+          <button onclick="showView('student-hub')" class="px-4 py-2 rounded-xl font-bold bg-gray-200 text-gray-800 text-sm">Kembali ke Menu</button>
+        </div>
+        <p class="text-sm opacity-85 mb-4">Urutkan rantai makanan di ekosistem sawah dari <b>urutan pertama (Produsen)</b> hingga <b>terakhir (Pengurai)</b> dengan tombol panah <b>⬆️</b> atau <b>⬇️</b>!</p>
+
+        <div id="l2-list" class="space-y-3 max-w-xl mx-auto mb-5"></div>
+
+        <div id="l2-feedback" class="hidden p-3 rounded-xl font-bold text-center mb-4"></div>
+
+        <div class="flex flex-wrap justify-between gap-2">
+          <button onclick="startLevel2()" class="px-4 py-2.5 rounded-xl font-bold bg-gray-200 text-gray-800">🔄 Acak Ulang</button>
+          <button onclick="checkLevel2()" class="px-6 py-2.5 rounded-xl font-black bg-sky-600 text-white hover:bg-sky-700 shadow">Periksa Urutan Level 2</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. LEVEL 3: MENGELOMPOKKAN -->
+    <section id="view-level3" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-black uppercase px-2 py-1 rounded bg-amber-100 text-amber-800">Level 3 • Mengelompokkan</span>
+            <h2 class="text-2xl font-black mt-1">Peran Manusia dalam Ekosistem</h2>
+          </div>
+          <button onclick="showView('student-hub')" class="px-4 py-2 rounded-xl font-bold bg-gray-200 text-gray-800 text-sm">Kembali ke Menu</button>
+        </div>
+        <p class="text-sm opacity-85 mb-4">Tarik atau <b>klik kartu lalu klik kotak tujuan</b> untuk mengelompokkan perilaku manusia yang <b>Menjaga Ekosistem</b> atau <b>Merusak Ekosistem</b>!</p>
+
+        <div id="l3-pool" class="min-h-[84px] p-3 rounded-2xl border-2 border-dashed border-gray-400 mb-5 flex flex-wrap gap-2 justify-center bg-gray-500/5"></div>
+
+        <div class="grid sm:grid-cols-2 gap-4 mb-5">
+          <div id="zone-positif" onclick="dropToZone('l3', 'positif')" ondragover="allowDrop(event, this)" ondragleave="leaveDrop(this)" ondrop="handleDrop(event, 'l3', 'positif')" class="min-h-[160px] p-4 rounded-2xl border-2 border-dashed border-green-500 bg-green-500/10 transition">
+            <h3 class="font-black text-center text-green-700 mb-3">💚 MENJAGA EKOSISTEM (Positif)</h3>
+            <div id="l3-positif" class="flex flex-wrap gap-2 justify-center"></div>
+          </div>
+          <div id="zone-negatif" onclick="dropToZone('l3', 'negatif')" ondragover="allowDrop(event, this)" ondragleave="leaveDrop(this)" ondrop="handleDrop(event, 'l3', 'negatif')" class="min-h-[160px] p-4 rounded-2xl border-2 border-dashed border-rose-500 bg-rose-500/10 transition">
+            <h3 class="font-black text-center text-rose-700 mb-3">⚠️ MERUSAK EKOSISTEM (Negatif)</h3>
+            <div id="l3-negatif" class="flex flex-wrap gap-2 justify-center"></div>
+          </div>
+        </div>
+
+        <div id="l3-feedback" class="hidden p-3 rounded-xl font-bold text-center mb-4"></div>
+
+        <div class="flex flex-wrap justify-between gap-2">
+          <button onclick="startLevel3()" class="px-4 py-2.5 rounded-xl font-bold bg-gray-200 text-gray-800">🔄 Ulangi Level 3</button>
+          <button onclick="checkLevel3()" class="px-6 py-2.5 rounded-xl font-black bg-amber-600 text-white hover:bg-amber-700 shadow">Periksa Jawaban Level 3</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. HASIL & PEMBAHASAN -->
+    <section id="view-result" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="text-center mb-6">
+          <div class="text-6xl mb-2">🎉🌟</div>
+          <h2 class="text-3xl font-black text-green-600">Selamat! Nilai Berhasil Disimpan</h2>
+          <p class="opacity-80 mt-1">Atas nama <b id="res-name"></b> (Kelas <b id="res-class"></b> • Absen <b id="res-absent"></b>)</p>
+          <div class="inline-block mt-4 px-8 py-4 rounded-3xl bg-amber-100 text-amber-900 border-2 border-amber-300">
+            <div class="text-sm font-bold uppercase">Nilai Akhir</div>
+            <div class="text-5xl font-black" id="res-total">0</div>
+            <div class="text-xs font-semibold mt-1" id="res-breakdown"></div>
+          </div>
+        </div>
+
+        <div class="space-y-4 mb-6">
+          <h3 class="text-xl font-black text-green-700">📚 Pembahasan Materi Ekosistem</h3>
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+            <h4 class="font-black text-emerald-700">Level 1 — Komponen Biotik &amp; Abiotik</h4>
+            <p class="text-sm mt-1"><b>Biotik</b> adalah komponen makhluk hidup dalam ekosistem (contoh: <i>Padi, Katak, Ular, Jamur</i>). <b>Abiotik</b> adalah komponen benda tak hidup yang memengaruhi makhluk hidup (contoh: <i>Cahaya Matahari, Air, Tanah, Udara</i>).</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/20">
+            <h4 class="font-black text-sky-700">Level 2 — Urutan Rantai Makanan Sawah</h4>
+            <p class="text-sm mt-1">Urutan yang benar adalah: <b>1. Padi (Produsen) → 2. Belalang (Konsumen I) → 3. Katak (Konsumen II) → 4. Ular (Konsumen III) → 5. Elang (Konsumen Puncak) → 6. Jamur (Pengurai/Dekomposer)</b>. Pengurai mengembalikan zat hara ke tanah.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+            <h4 class="font-black text-amber-700">Level 3 — Peran Manusia dalam Ekosistem</h4>
+            <p class="text-sm mt-1"><b>Peran Positif:</b> Reboisasi (menanam pohon), membuang sampah pada tempatnya, dan daur ulang sampah. <b>Peran Negatif:</b> Menebang hutan secara liar, membuang limbah ke sungai, dan perburuan hewan langka.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="showView('leaderboard')" class="px-6 py-3 rounded-xl font-black bg-amber-500 text-white hover:bg-amber-600">🏆 Lihat Papan Peringkat</button>
+          <button onclick="showView('student-hub')" class="px-6 py-3 rounded-xl font-black btn-primary">🔄 Main Lagi</button>
+          <button onclick="showView('home')" class="px-6 py-3 rounded-xl font-bold bg-gray-200 text-gray-800">🏠 Beranda</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. PAPAN PERINGKAT -->
+    <section id="view-leaderboard" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <h2 class="text-2xl font-black text-amber-600">🏆 Papan Peringkat Siswa</h2>
+          <button onclick="goBack()" class="px-4 py-2 rounded-xl font-bold bg-gray-200 text-gray-800 text-sm">Kembali</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm sm:text-base">
+            <thead>
+              <tr class="bg-amber-100 text-amber-950">
+                <th class="p-3 rounded-tl-xl">Peringkat</th>
+                <th class="p-3">Nama Siswa</th>
+                <th class="p-3">Kelas</th>
+                <th class="p-3">L1</th>
+                <th class="p-3">L2</th>
+                <th class="p-3">L3</th>
+                <th class="p-3 rounded-tr-xl font-black">Total</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. DASHBOARD GURU & EKSPOR EXCEL -->
+    <section id="view-teacher-dashboard" class="hidden animate-pop">
+      <div class="card rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-300/40">
+          <div>
+            <h2 class="text-2xl font-black text-indigo-600">👩‍🏫 Dashboard Rekap Nilai Guru</h2>
+            <p class="text-sm opacity-75">Total data tersimpan: <b id="teacher-total-count">0</b> siswa</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl font-black bg-emerald-600 text-white hover:bg-emerald-700 text-sm shadow">📥 Download Excel (.xlsx)</button>
+            <button onclick="exportToCSV()" class="px-4 py-2.5 rounded-xl font-bold bg-sky-600 text-white hover:bg-sky-700 text-sm">📄 Download CSV</button>
+            <button onclick="logout()" class="px-4 py-2.5 rounded-xl font-bold bg-rose-100 text-rose-800 hover:bg-rose-200 text-sm">Keluar Guru</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 mb-4">
+          <input type="text" id="teacherSearch" oninput="renderTeacherTable()" placeholder="Cari nama atau kelas siswa..." class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border-2 border-gray-300 text-slate-900 focus:border-indigo-500 focus:outline-none" />
+          <button onclick="clearAllRecords()" class="px-4 py-2 rounded-xl font-bold bg-rose-600 text-white hover:bg-rose-700 text-sm">🗑️ Hapus Semua Data</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-indigo-100 text-indigo-950">
+                <th class="p-3 rounded-tl-xl">No</th>
+                <th class="p-3">Tanggal</th>
+                <th class="p-3">Nama Siswa</th>
+                <th class="p-3">Kelas</th>
+                <th class="p-3">Absen</th>
+                <th class="p-3">L1 (40)</th>
+                <th class="p-3">L2 (30)</th>
+                <th class="p-3">L3 (30)</th>
+                <th class="p-3">Total (100)</th>
+                <th class="p-3 rounded-tr-xl text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs opacity-70 py-4 px-4">
+    Petualangan Ekosistem • Media Pembelajaran Interaktif Ramah Anak &amp; ABK
+  </footer>
+
+  <script>
+    // ================== DATA & STATE ==================
+    const STORAGE_KEY = 'petualangan_ekosistem_scores_v1';
+    const TEACHER_PIN = 'guru123';
+
+    let currentRole = null; // 'student' | 'teacher'
+    let currentStudent = null; // { name, className, absent, l1: 0, l2: 0, l3: 0, done1, done2, done3 }
+    let prevView = 'home';
+    let currentView = 'home';
+
+    let soundEnabled = true;
+    let soundVolume = 0.7;
+    let selectedCard = null; // for click-to-place accessibility
+    let audioCtx = null;
+
+    const L1_ITEMS = [
+      { id: 'l1-1', label: '🌾 Padi', type: 'biotik' },
+      { id: 'l1-2', label: '🐸 Katak', type: 'biotik' },
+      { id: 'l1-3', label: '🐍 Ular', type: 'biotik' },
+      { id: 'l1-4', label: '🍄 Jamur', type: 'biotik' },
+      { id: 'l1-5', label: '☀️ Cahaya Matahari', type: 'abiotik' },
+      { id: 'l1-6', label: '💧 Air', type: 'abiotik' },
+      { id: 'l1-7', label: '🪨 Tanah', type: 'abiotik' },
+      { id: 'l1-8', label: '💨 Udara', type: 'abiotik' }
+    ];
+
+    const L2_CORRECT_ORDER = [
+      { id: 'l2-1', label: '🌾 Padi (Produsen)' },
+      { id: 'l2-2', label: '🦗 Belalang (Konsumen I)' },
+      { id: 'l2-3', label: '🐸 Katak (Konsumen II)' },
+      { id: 'l2-4', label: '🐍 Ular (Konsumen III)' },
+      { id: 'l2-5', label: '🦅 Elang (Konsumen Puncak)' },
+      { id: 'l2-6', label: '🍄 Jamur (Pengurai)' }
+    ];
+    let l2CurrentOrder = [];
+
+    const L3_ITEMS = [
+      { id: 'l3-1', label: '🌱 Reboisasi / Menanam Pohon', type: 'positif' },
+      { id: 'l3-2', label: '♻️ Daur Ulang Sampah', type: 'positif' },
+      { id: 'l3-3', label: '🚮 Buang Sampah pada Tempatnya', type: 'positif' },
+      { id: 'l3-4', label: '🪓 Menebang Hutan Liar', type: 'negatif' },
+      { id: 'l3-5', label: '🏭 Membuang Limbah ke Sungai', type: 'negatif' },
+      { id: 'l3-6', label: '🔫 Perburuan Hewan Langka', type: 'negatif' }
+    ];
+
+    // ================== AUDIO (WEB AUDIO API) ==================
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0) {
+      if (!soundEnabled || soundVolume <= 0) return;
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(soundVolume * 0.25, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function playSound(kind) {
+      if (kind === 'click') {
+        playTone(520, 0.08, 'triangle');
+      } else if (kind === 'correct') {
+        playTone(523.25, 0.14, 'sine', 0);
+        playTone(659.25, 0.14, 'sine', 0.1);
+        playTone(783.99, 0.22, 'sine', 0.2);
+      } else if (kind === 'wrong') {
+        playTone(280, 0.18, 'sawtooth', 0);
+        playTone(210, 0.22, 'sawtooth', 0.14);
+      } else if (kind === 'win') {
+        playTone(523.25, 0.12, 'triangle', 0);
+        playTone(659.25, 0.12, 'triangle', 0.12);
+        playTone(783.99, 0.12, 'triangle', 0.24);
+        playTone(1046.5, 0.35, 'triangle', 0.36);
+      }
+    }
+
+    // ================== NAVIGASI ==================
+    function showView(viewId) {
+      if (currentView !== viewId && viewId !== 'settings') {
+        prevView = currentView;
+      }
+      currentView = viewId;
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.remove('hidden');
+      if (viewId === 'leaderboard') renderLeaderboard();
+      if (viewId === 'teacher-dashboard') renderTeacherTable();
+      if (viewId === 'student-hub') updateStudentHub();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBack() {
+      showView(prevView || 'home');
+    }
+
+    function updateUserBadge() {
+      const badge = document.getElementById('btnUserBadge');
+      if (currentRole === 'student' && currentStudent) {
+        badge.textContent = '🎒 ' + currentStudent.name;
+        badge.classList.remove('hidden');
+      } else if (currentRole === 'teacher') {
+        badge.textContent = '👩‍🏫 Dashboard Guru';
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function handleUserBadgeClick() {
+      if (currentRole === 'student') showView('student-hub');
+      else if (currentRole === 'teacher') showView('teacher-dashboard');
+    }
+
+    // ================== PENGATURAN ABK ==================
+    function setTheme(mode) {
+      document.body.classList.remove('theme-soft', 'theme-dim');
+      if (mode === 'soft') document.body.classList.add('theme-soft');
+      if (mode === 'dim') document.body.classList.add('theme-dim');
+      ['bright', 'soft', 'dim'].forEach(m => {
+        const btn = document.getElementById('theme-btn-' + m);
+        btn.classList.toggle('border-green-500', m === mode);
+        btn.classList.toggle('border-gray-300', m !== mode);
+      });
+      playSound('click');
+    }
+
+    function setBrightness(val) {
+      document.getElementById('brightnessValue').textContent = val + '%';
+      document.documentElement.style.filter = `brightness(${val}%)`;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('toggleSoundBtn');
+      btn.textContent = soundEnabled ? 'Aktif' : 'Mati';
+      btn.className = soundEnabled
+        ? 'px-4 py-1.5 rounded-xl font-bold text-sm bg-green-600 text-white'
+        : 'px-4 py-1.5 rounded-xl font-bold text-sm bg-gray-400 text-white';
+      if (soundEnabled) playSound('click');
+    }
+
+    function setVolume(val) {
+      soundVolume = val / 100;
+      document.getElementById('volumeValue').textContent = val + '%';
+    }
+
+    // ================== LOGIN & LOGOUT ==================
+    function loginStudent(e) {
+      e.preventDefault();
+      currentRole = 'student';
+      currentStudent = {
+        name: document.getElementById('studentName').value.trim(),
+        className: document.getElementById('studentClass').value.trim(),
+        absent: document.getElementById('studentAbsent').value.trim(),
+        l1: 0, l2: 0, l3: 0,
+        done1: false, done2: false, done3: false
+      };
+      updateUserBadge();
+      playSound('click');
+      showView('student-hub');
+    }
+
+    function loginTeacher(e) {
+      e.preventDefault();
+      const pin = document.getElementById('teacherPin').value.trim();
+      const err = document.getElementById('teacherLoginError');
+      if (pin === TEACHER_PIN) {
+        err.classList.add('hidden');
+        currentRole = 'teacher';
+        document.getElementById('teacherPin').value = '';
+        updateUserBadge();
+        playSound('correct');
+        showView('teacher-dashboard');
+      } else {
+        err.classList.remove('hidden');
+        playSound('wrong');
+      }
+    }
+
+    function logout() {
+      currentRole = null;
+      currentStudent = null;
+      updateUserBadge();
+      playSound('click');
+      showView('home');
+    }
+
+    function updateStudentHub() {
+      if (!currentStudent) return;
+      document.getElementById('hubStudentName').textContent = currentStudent.name;
+      document.getElementById('hubStudentClass').textContent = currentStudent.className;
+      document.getElementById('hubStudentAbsent').textContent = currentStudent.absent;
+      const total = currentStudent.l1 + currentStudent.l2 + currentStudent.l3;
+      document.getElementById('hubTotalScore').textContent = total;
+      document.getElementById('badge-l1').textContent = currentStudent.done1 ? `✅ Skor: ${currentStudent.l1}/40` : 'Belum selesai';
+      document.getElementById('badge-l2').textContent = currentStudent.done2 ? `✅ Skor: ${currentStudent.l2}/30` : 'Belum selesai';
+      document.getElementById('badge-l3').textContent = currentStudent.done3 ? `✅ Skor: ${currentStudent.l3}/30` : 'Belum selesai';
+    }
+
+    // ================== DRAG & DROP / KLIK HELPER ==================
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function createCardEl(item, level) {
+      const div = document.createElement('div');
+      div.id = item.id;
+      div.dataset.level = level;
+      div.dataset.type = item.type;
+      div.draggable = true;
+      div.textContent = item.label;
+      div.className = 'draggable-item px-4 py-2 rounded-xl bg-white text-slate-900 border-2 border-gray-300 shadow-sm font-bold text-sm hover:border-green-500 transition';
+      div.ondragstart = (e) => {
+        e.dataTransfer.setData('text/plain', item.id);
+        playSound('click');
+      };
+      div.onclick = (e) => {
+        e.stopPropagation();
+        if (selectedCard === div) {
+          div.classList.remove('selected-item');
+          selectedCard = null;
+        } else {
+          if (selectedCard) selectedCard.classList.remove('selected-item');
+          selectedCard = div;
+          div.classList.add('selected-item');
+          playSound('click');
+        }
+      };
+      return div;
+    }
+
+    function allowDrop(e, zone) {
+      e.preventDefault();
+      zone.classList.add('drop-zone-active');
+    }
+
+    function leaveDrop(zone) {
+      zone.classList.remove('drop-zone-active');
+    }
+
+    function handleDrop(e, level, targetType) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-zone-active');
+      const id = e.dataTransfer.getData('text/plain');
+      const el = document.getElementById(id);
+      if (el && el.dataset.level === level) {
+        document.getElementById(`${level}-${targetType}`).appendChild(el);
+        el.classList.remove('selected-item');
+        selectedCard = null;
+        playSound('click');
+      }
+    }
+
+    function dropToZone(level, targetType) {
+      if (selectedCard && selectedCard.dataset.level === level) {
+        document.getElementById(`${level}-${targetType}`).appendChild(selectedCard);
+        selectedCard.classList.remove('selected-item');
+        selectedCard = null;
+        playSound('click');
+      }
+    }
+
+    // ================== LEVEL 1 ==================
+    function startLevel1() {
+      selectedCard = null;
+      const pool = document.getElementById('l1-pool');
+      const biotik = document.getElementById('l1-biotik');
+      const abiotik = document.getElementById('l1-abiotik');
+      pool.innerHTML = ''; biotik.innerHTML = ''; abiotik.innerHTML = '';
+      document.getElementById('l1-feedback').classList.add('hidden');
+      shuffle(L1_ITEMS).forEach(item => pool.appendChild(createCardEl(item, 'l1')));
+      showView('level1');
+    }
+
+    function checkLevel1() {
+      let correct = 0;
+      ['biotik', 'abiotik'].forEach(zone => {
+        const container = document.getElementById('l1-' + zone);
+        Array.from(container.children).forEach(card => {
+          if (card.dataset.type === zone) {
+            correct++;
+            card.className = 'draggable-item px-4 py-2 rounded-xl bg-emerald-100 text-emerald-900 border-2 border-emerald-500 font-bold text-sm';
+          } else {
+            card.className = 'draggable-item px-4 py-2 rounded-xl bg-rose-100 text-rose-900 border-2 border-rose-500 font-bold text-sm animate-shake';
+          }
+        });
+      });
+      const score = Math.round((correct / L1_ITEMS.length) * 40);
+      if (currentStudent) {
+        currentStudent.l1 = score;
+        currentStudent.done1 = true;
+      }
+      const fb = document.getElementById('l1-feedback');
+      fb.classList.remove('hidden');
+      if (correct === L1_ITEMS.length) {
+        fb.className = 'p-3 rounded-xl font-bold text-center mb-4 bg-emerald-100 text-emerald-900';
+        fb.textContent = `Hebat! Semua benar (${correct}/${L1_ITEMS.length}). Skor Level 1: ${score}/40 🎉`;
+        playSound('correct');
+      } else {
+        fb.className = 'p-3 rounded-xl font-bold text-center mb-4 bg-amber-100 text-amber-900';
+        fb.textContent = `Benar ${correct} dari ${L1_ITEMS.length} kartu. Skor Level 1: ${score}/40. Kartu merah masih perlu diperbaiki ya!`;
+        playSound('wrong');
+      }
+    }
+
+    // ================== LEVEL 2 ==================
+    function startLevel2() {
+      l2CurrentOrder = shuffle(L2_CORRECT_ORDER);
+      // Pastikan tidak langsung terurut sempurna saat awal
+      if (l2CurrentOrder.every((v, i) => v.id === L2_CORRECT_ORDER[i].id)) {
+        [l2CurrentOrder[0], l2CurrentOrder[1]] = [l2CurrentOrder[1], l2CurrentOrder[0]];
+      }
+      document.getElementById('l2-feedback').classList.add('hidden');
+      renderLevel2List();
+      showView('level2');
+    }
+
+    function renderLevel2List() {
+      const list = document.getElementById('l2-list');
+      list.innerHTML = '';
+      l2CurrentOrder.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl bg-white text-slate-900 border-2 border-sky-200 shadow-sm';
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-800 font-black flex items-center justify-center">${idx + 1}</span>
+            <span class="font-bold text-sm sm:text-base">${item.label}</span>
+          </div>
+          <div class="flex gap-1">
+            <button onclick="moveL2(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-sky-100 text-sky-900 font-bold disabled:opacity-30 hover:bg-sky-200">⬆️</button>
+            <button onclick="moveL2(${idx}, 1)" ${idx === l2CurrentOrder.length - 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-sky-100 text-sky-900 font-bold disabled:opacity-30 hover:bg-sky-200">⬇️</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function moveL2(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= l2CurrentOrder.length) return;
+      [l2CurrentOrder[index], l2CurrentOrder[target]] = [l2CurrentOrder[target], l2CurrentOrder[index]];
+      playSound('click');
+      renderLevel2List();
+    }
+
+    function checkLevel2() {
+      let correct = 0;
+      const rows = document.getElementById('l2-list').children;
+      l2CurrentOrder.forEach((item, idx) => {
+        if (item.id === L2_CORRECT_ORDER[idx].id) {
+          correct++;
+          rows[idx].className = 'flex items-center justify-between gap-3 p-3 rounded-2xl bg-emerald-100 text-emerald-900 border-2 border-emerald-500 shadow-sm';
+        } else {
+          rows[idx].className = 'flex items-center justify-between gap-3 p-3 rounded-2xl bg-rose-100 text-rose-900 border-2 border-rose-500 shadow-sm animate-shake';
+        }
+      });
+      const score = Math.round((correct / L2_CORRECT_ORDER.length) * 30);
+      if (currentStudent) {
+        currentStudent.l2 = score;
+        currentStudent.done2 = true;
+      }
+      const fb = document.getElementById('l2-feedback');
+      fb.classList.remove('hidden');
+      if (correct === L2_CORRECT_ORDER.length) {
+        fb.className = 'p-3 rounded-xl font-bold text-center mb-4 bg-emerald-100 text-emerald-900';
+        fb.textContent = `Luar biasa! Urutan rantai makanan tepat (${correct}/${L2_CORRECT_ORDER.length}). Skor Level 2: ${score}/30 🎉`;
+        playSound('correct');
+      } else {
+        fb.className = 'p-3 rounded-xl font-bold text-center mb-4 bg-amber-100 text-amber-900';
+        fb.textContent = `Posisi tepat: ${correct} dari ${L2_CORRECT_ORDER.length}. Skor Level 2: ${score}/30. Coba geser yang berwarna merah!`;
+        playSound('wrong');
+      }
+    }
+
+    // ================== LEVEL 3 ==================
+    function startLevel3() {
+      selectedCard = null;
+      const pool = document.getElementById('l3-pool');
+      const pos = document.getElementById('l3-positif');
+      const neg = document.getElementById('l3-negatif');
+      pool.innerHTML = ''; pos.innerHTML = ''; neg.innerHTML = '';
+      document.getElementById('l3-feedback').classList.add('hidden');
+      shuffle(L3_ITEMS).forEach(item => pool.appendChild(createCardEl(item, 'l3')));
+      showView('level3');
+    }
+
+    function checkLevel3() {
+      let correct = 0;
+      ['positif', 'negatif'].forEach(zone => {
+        const container = document.getElementById('l3-' + zone);
+        Array.from(container.children).forEach(card => {
+          if (card.dataset.type === zone) {
+            correct++;
+            card.className = 'draggable-item px-4 py-2 rounded-xl bg-emerald-100 text-emerald-900 border-2 border-emerald-500 font-bold text-sm';
+          } else {
+            card.className = 'draggable-item px-4 py-2 rounded-xl bg-rose-100 text-rose-900 border-2 border-rose-500 font-bold text-sm animate-shake';
+          }
+        });
+      });
+      const score = Math.round((correct / L3_ITEMS.length) * 30);
+      if (currentStudent) {
+        currentStudent.l3 = score;
+        currentStudent.done3 = true;
+      }
+      const fb = document.getElementById('l3-feedback');
+      fb.classList.remove('hidden');
+      if (correct === L3_ITEMS.length) {
+        fb.className = 'p-3 rounded-xl font-bold text-center mb-4 bg-emerald-100 text-emerald-900';
+        fb.textContent = `Mantap! Semua tepat (${correct}/${L3_ITEMS.length}). Skor Level 3: ${score}/30 🎉`;
+        playSound('correct');
+      } else {
+        fb.className = 'p-3 rounded-xl font-bold text-center mb-4 bg-amber-100 text-amber-900';
+        fb.textContent = `Benar ${correct} dari ${L3_ITEMS.length} kartu. Skor Level 3: ${score}/30. Perbaiki yang berwarna merah ya!`;
+        playSound('wrong');
+      }
+    }
+
+    // ================== SIMPAN, PERINGKAT, & EXCEL ==================
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function finishAndSaveResult() {
+      if (!currentStudent) return;
+      const total = currentStudent.l1 + currentStudent.l2 + currentStudent.l3;
+      const record = {
+        id: Date.now(),
+        date: new Date().toLocaleString('id-ID'),
+        name: currentStudent.name,
+        className: currentStudent.className,
+        absent: currentStudent.absent,
+        l1: currentStudent.l1,
+        l2: currentStudent.l2,
+        l3: currentStudent.l3,
+        total
+      };
+      const records = getRecords();
+      records.push(record);
+      saveRecords(records);
+
+      document.getElementById('res-name').textContent = record.name;
+      document.getElementById('res-class').textContent = record.className;
+      document.getElementById('res-absent').textContent = record.absent;
+      document.getElementById('res-total').textContent = record.total;
+      document.getElementById('res-breakdown').textContent = `Level 1: ${record.l1}/40 • Level 2: ${record.l2}/30 • Level 3: ${record.l3}/30`;
+
+      playSound('win');
+      showView('result');
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById('leaderboard-body');
+      const records = getRecords().sort((a, b) => b.total - a.total);
+      if (records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center opacity-70">Belum ada nilai yang tersimpan. Ayo jadi yang pertama!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = records.map((r, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+        return `
+          <tr class="border-b border-gray-300/40 hover:bg-amber-500/10">
+            <td class="p-3 font-black">${medal}</td>
+            <td class="p-3 font-bold">${r.name}</td>
+            <td class="p-3">${r.className}</td>
+            <td class="p-3">${r.l1}</td>
+            <td class="p-3">${r.l2}</td>
+            <td class="p-3">${r.l3}</td>
+            <td class="p-3 font-black text-green-600">${r.total}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTeacherTable() {
+      const q = (document.getElementById('teacherSearch')?.value || '').toLowerCase();
+      const all = getRecords();
+      document.getElementById('teacher-total-count').textContent = all.length;
+      const filtered = all.filter(r =>
+        r.name.toLowerCase().includes(q) || r.className.toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById('teacher-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="p-6 text-center opacity-70">Tidak ada data nilai siswa.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map((r, i) => `
+        <tr class="border-b border-gray-300/40 hover:bg-indigo-500/10">
+          <td class="p-3">${i + 1}</td>
+          <td class="p-3 text-xs">${r.date}</td>
+          <td class="p-3 font-bold">${r.name}</td>
+          <td class="p-3">${r.className}</td>
+          <td class="p-3">${r.absent}</td>
+          <td class="p-3">${r.l1}</td>
+          <td class="p-3">${r.l2}</td>
+          <td class="p-3">${r.l3}</td>
+          <td class="p-3 font-black text-indigo-600">${r.total}</td>
+          <td class="p-3 text-center">
+            <button onclick="deleteRecord(${r.id})" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 hover:bg-rose-200 font-bold text-xs">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('Hapus data nilai siswa ini?')) return;
+      saveRecords(getRecords().filter(r => r.id !== id));
+      renderTeacherTable();
+      playSound('click');
+    }
+
+    function clearAllRecords() {
+      if (!confirm('Yakin ingin menghapus SEMUA data nilai siswa?')) return;
+      saveRecords([]);
+      renderTeacherTable();
+      playSound('click');
+    }
+
+    function exportToExcel() {
+      const records = getRecords();
+      if (records.length === 0) {
+        alert('Belum ada data nilai siswa untuk diekspor!');
+        return;
+      }
+      const rows = records.map((r, i) => ({
+        'No': i + 1,
+        'Tanggal': r.date,
+        'Nama Siswa': r.name,
+        'Kelas': r.className,
+        'No. Absen': r.absent,
+        'Level 1 (Maks 40)': r.l1,
+        'Level 2 (Maks 30)': r.l2,
+        'Level 3 (Maks 30)': r.l3,
+        'Total Nilai (Maks 100)': r.total
+      }));
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Rekap Nilai Ekosistem');
+        XLSX.writeFile(wb, 'Rekap_Nilai_Petualangan_Ekosistem.xlsx');
+        playSound('correct');
+      } else {
+        exportToCSV();
+      }
+    }
+
+    function exportToCSV() {
+      const records = getRecords();
+      if (records.length === 0) {
+        alert('Belum ada data nilai siswa untuk diekspor!');
+        return;
+      }
+      const header = ['No', 'Tanggal', 'Nama Siswa', 'Kelas', 'No. Absen', 'Level 1', 'Level 2', 'Level 3', 'Total Nilai'];
+      const lines = [header.join(',')];
+      records.forEach((r, i) => {
+        lines.push([
+          i + 1,
+          `"${r.date}"`,
+          `"${r.name.replace(/"/g, '""')}"`,
+          `"${r.className.replace(/"/g, '""')}"`,
+          r.absent,
+          r.l1, r.l2, r.l3, r.total
+        ].join(','));
+      });
+      const blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Rekap_Nilai_Petualangan_Ekosistem.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      playSound('correct');
+    }
+
+    // Init
+    showView('home');
+  </script>
+</body>
+</html>
